@@ -4,6 +4,8 @@ pubDatetime: 2026-02-12T18:00:00.000Z
 title: Are We Losing Control?
 slug: session-32-segerie-losing-control
 sessionNumber: 32
+youtubeId: vMlUrW6eVHU
+videoThumbnail: /images/videos/session-32-segerie-losing-control.jpg
 titleShort: Are We Losing Control?
 speakers:
   - name: Charbel-Raphaël Segerie

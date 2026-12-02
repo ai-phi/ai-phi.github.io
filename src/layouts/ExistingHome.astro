@@ -24,7 +24,7 @@ const sessions = await getCollection("sessions");
 
 // Homepage editorial choices; the recording's facts stay in its session entry.
 const SHOW_FEATURED_POSTS = false;
-const HOMEPAGE_VIDEO_SLUG = "session-42-anscombe-mathematics-age-of-ai";
+const HOMEPAGE_VIDEO_SLUG = "session-32-segerie-losing-control";
 const homepageVideo = sessions.find(
   session =>
     session.slug === HOMEPAGE_VIDEO_SLUG &&
@@ -299,6 +299,8 @@ const keywordMap = getKeywordMap([...posts, ...sessions]);
 
         </>}
 
+        {homepageVideo && <RecordingAnnouncement session={homepageVideo} />}
+
         <section class="mt-12" aria-labelledby="sessions-announcement-heading">
           <div class="space-y-4">
             <h2
@@ -389,8 +391,6 @@ const keywordMap = getKeywordMap([...posts, ...sessions]);
             </LinkButton>
           </div>
         </section>
-
-        {homepageVideo && <RecordingAnnouncement session={homepageVideo} />}
 
       </div>
 

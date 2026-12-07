@@ -207,6 +207,34 @@ const formatSpeakers = (
 </Layout>
 
 <style>
+  #article :global(.symbolon-print) {
+    width: min(84%, 18rem);
+    margin: 0 0 1.25rem auto;
+  }
+  #article :global(.symbolon-mark) {
+    float: right;
+    width: min(32%, 9rem);
+    margin: 0 0 1rem 1.25rem;
+  }
+  #article :global(.symbolon-mark a) {
+    display: block;
+    background: white;
+    padding: 0.4rem;
+  }
+  #article :global(:is(.symbolon-print, .symbolon-mark) img) {
+    width: 100%;
+    height: auto;
+    border: 0;
+    margin: 0 !important;
+  }
+  @media (min-width: 640px) {
+    #article :global(.symbolon-print) {
+      float: right;
+      width: min(42%, 18rem);
+      margin-left: 1.5rem;
+    }
+  }
+
   main {
     @apply mx-auto w-full max-w-3xl px-4 pb-12 font-sans;
   }

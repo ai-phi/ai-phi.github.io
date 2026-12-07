@@ -14,6 +14,7 @@ interface Props {
   location?: string;
   description?: string;
   ogImage?: string;
+  bannerBackground?: string;
   href: string;
   linkLabel?: string;
 }
@@ -28,6 +29,7 @@ const {
   author = SITE.author ?? "ai-phi",
   description,
   ogImage,
+  bannerBackground,
   href,
   linkLabel = "Check details",
 } = Astro.props as Props;
@@ -56,22 +58,31 @@ const displayTime = dateValue
 ---
 
 <article
-  class="group relative h-full cursor-pointer rounded-2xl border border-skin-line/40 bg-[rgb(var(--color-card-muted))] p-5 shadow-lg shadow-black/10 transition-shadow transition-transform hover:-translate-y-0.5 hover:shadow-xl"
+  class="group relative flex h-full flex-col cursor-pointer rounded-2xl border border-skin-line/40 bg-[rgb(var(--color-card-muted))] p-5 shadow-lg shadow-black/10 transition-shadow transition-transform hover:-translate-y-0.5 hover:shadow-xl"
   data-card-link={href}
   tabindex="0"
   role="link"
 >
-  <div class="flex justify-start overflow-hidden rounded-lg bg-[rgb(var(--color-card-muted))]">
+  <div
+    class:list={[
+      "flex justify-start overflow-hidden rounded-lg bg-[rgb(var(--color-card-muted))]",
+      bannerBackground && "aspect-[1200/630] w-full max-w-[45.7143rem]",
+    ]}
+    style={bannerBackground && { backgroundColor: bannerBackground }}
+  >
     <img
       src={resolvedImage}
       alt="Illustration"
-      class="block h-auto max-h-[24rem] w-auto max-w-full rounded-lg object-contain object-left"
+      class:list={[
+        "block w-auto max-w-full object-contain object-left",
+        bannerBackground ? "h-full" : "h-auto max-h-[24rem] rounded-lg",
+      ]}
       loading="lazy"
       decoding="async"
     />
   </div>
 
-  <div class="relative z-20 mt-4 flex h-full select-text flex-col">
+  <div class="relative z-20 mt-4 flex flex-1 select-text flex-col">
     {
       sessionIdentity ? <SessionIdentity identity={sessionIdentity} /> : eyebrow && (
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-skin-base opacity-80">

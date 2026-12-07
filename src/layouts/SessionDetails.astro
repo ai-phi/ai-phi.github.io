@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import ContentWithRegistration from "@components/sessions/ContentWithRegistration.astro";
+import { symbolon } from "../data/symbolon";
 import Layout from "@layouts/Layout.astro";
 import Header from "@components/Header.astro";
 import { isSubscriptionJourney } from '@utils/subscriptionJourney';
@@ -17,31 +18,31 @@ import getSessionRecording from "@utils/getSessionRecording";
 import { resolveSessionOgImage } from "@utils/resolveSessionOgImage";
 
 interface Props {
-  post: CollectionEntry<"sessions">;
+  post: CollectionEntry<"sessions"> | CollectionEntry<"posts">;
 }
 const { post } = Astro.props;
 const design = "editorial";
 const { Content, headings } = await post.render();
-const {
-  title,
-  description,
-  sessionNumber,
-  pubDatetime,
-  location,
-  speakers,
-  tags,
-} = post.data;
-const identity = getSessionIdentity(post);
-const recording = getSessionRecording(post.data);
-const image = await resolveSessionOgImage(post.slug, post.data.ogImage);
-const date = pubDatetime.toLocaleDateString(LOCALE.langTag, {
+const { title, description, pubDatetime, tags } = post.data;
+const session = post.collection === "sessions" ? post : undefined;
+const episode = symbolon.episode;
+const eventDate = session ? pubDatetime : new Date(episode.startsAt);
+const sessionNumber = session?.data.sessionNumber;
+const eventLabel = session ? `Session ${sessionNumber}` : "Symbolon series · Episode 1";
+const titleShort = session ? session.data.titleShort : episode.title;
+const speakers = session ? session.data.speakers : [{ name: "Raphaël Liogier" }];
+const location = session ? session.data.location : "Online · Projet.Y’s YouTube channel";
+const identity = session ? getSessionIdentity(session) : { formats: ["Collaboration"], cycle: undefined };
+const recording = session && getSessionRecording(session.data);
+const image = session ? await resolveSessionOgImage(session.slug, session.data.ogImage) : episode.poster;
+const date = eventDate.toLocaleDateString(LOCALE.langTag, {
   weekday: "long",
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: LOCALE.timeZone,
 });
-const time = pubDatetime.toLocaleTimeString(LOCALE.langTag, {
+const time = eventDate.toLocaleTimeString(LOCALE.langTag, {
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
@@ -55,8 +56,8 @@ const details = jumpLinks.find(
     heading.text === "Registration & Practical details"
 );
 const hasRecording = Boolean(recording);
-const registration = post.data.registration
-  ? { ...post.data.registration, eventDay: registrationDay(getSessionDate(post)) }
+const registration = session?.data.registration
+  ? { ...session.data.registration, eventDay: registrationDay(getSessionDate(session)) }
   : undefined;
 const registrationClosed = registration && registrationDayHasPassed(registration.eventDay);
 ---
@@ -76,22 +77,23 @@ const registrationClosed = registration && registrationDayHasPassed(registration
     <div class="trail">
       <a href="/sessions/">← All sessions</a>
       <span
-        >Session {sessionNumber}<span aria-hidden="true"> /</span>{
+        >{eventLabel}<span aria-hidden="true"> /</span>{
           identity.formats.join(" + ")
         }</span
       >
     </div>
 
     <div class="opening">
-      <figure class="session-poster">
+      <figure class="session-poster" style={session ? undefined : { backgroundColor: episode.posterBackground }}>
         <img
+          class:list={[!session && "collaboration-poster"]}
           src={image}
           width="1200"
           height="630"
           loading="eager"
           decoding="async"
-          alt={`Illustrated announcement for session ${sessionNumber}: ${
-            post.data.titleShort
+          alt={`Illustrated announcement for ${eventLabel}: ${
+            titleShort
           }${
             speakers.length
               ? `, with ${speakers.map(speaker => speaker.name).join(" and ")}`
@@ -109,7 +111,7 @@ const registrationClosed = registration && registrationDayHasPassed(registration
                 <p>{identity.cycle}</p>
               </div>
             )}
-            <p class="docket-title">{post.data.titleShort}</p>
+            <p class="docket-title">{titleShort}</p>
             {speakers.length > 0 && (
               <p class="docket-speakers">
                 {speakers.map(speaker => speaker.name).join(" · ")}
@@ -121,7 +123,7 @@ const registrationClosed = registration && registrationDayHasPassed(registration
                   <dt>When</dt>
                   <dd>
                     <>
-                      <time datetime={pubDatetime.toISOString()}>{date}</time>
+                      <time datetime={eventDate.toISOString()}>{date}</time>
                       <span class="start-time">{time} · Paris time</span>
                     </>
                   </dd>
@@ -135,6 +137,7 @@ const registrationClosed = registration && registrationDayHasPassed(registration
               )}
             </dl>
             <div class="docket-actions">
+              {!session && <a class="primary-action" href={episode.channel}>Watch on YouTube <span aria-hidden="true">↗</span></a>}
               {hasRecording && (
                 <a class="primary-action" href={recording?.url}>
                   Watch the recording <span aria-hidden="true">↗</span>
@@ -300,6 +303,11 @@ const registrationClosed = registration && registrationDayHasPassed(registration
     text-decoration: underline;
     text-underline-offset: 0.3em;
   }
+  .session-poster img.collaboration-poster {
+    aspect-ratio: 1200 / 630;
+    object-fit: contain;
+    object-position: left;
+  }
   .reading-layout {
     margin: 3.5rem auto 0;
   }
@@ -340,19 +348,19 @@ const registrationClosed = registration && registrationDayHasPassed(registration
   }
   /* Keep biography portraits in the editorial rail when both columns fit. */
   @media (min-width: 1024px) {
-    .editorial .session-prose :global(.speaker-bio) {
+    .editorial .session-prose :global(:is(.speaker-bio, .session-artwork-row)) {
       display: grid;
       grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
       gap: 2.5rem;
       width: calc(100% + 100% / 1.9 + 2.5rem);
       align-items: start;
     }
-    .editorial .session-prose :global(.speaker-bio-copy) {
+    .editorial .session-prose :global(:is(.speaker-bio-copy, .session-artwork-copy)) {
       grid-column: 1;
       grid-row: 1;
       min-width: 0;
     }
-    .editorial .session-prose :global(.speaker-bio-copy > :first-child) {
+    .editorial .session-prose :global(:is(.speaker-bio-copy, .session-artwork-copy) > :first-child) {
       margin-top: 0;
     }
     .editorial .session-prose :global(.speaker-bio > p:has(.speaker-portrait)) {
@@ -367,7 +375,7 @@ const registrationClosed = registration && registrationDayHasPassed(registration
       margin: 0;
       margin-top: 0 !important; /* Override the shared prose image spacing. */
     }
-    .editorial .reading-layout:has(:global(.speaker-bio)) .reading-nav {
+    .editorial .reading-layout:has(:global(:is(.speaker-bio, .session-artwork-row))) .reading-nav {
       position: static;
     }
   }
@@ -378,6 +386,32 @@ const registrationClosed = registration && registrationDayHasPassed(registration
   }
   .session-sharing {
     margin-top: 2rem;
+  }
+  .session-prose :global(.symbolon-artwork) {
+    width: min(84%, 18rem);
+    margin: 0 0 1rem auto;
+  }
+  @media (min-width: 1024px) {
+    .editorial .reading-layout:has(:global(.session-artwork-row)) .reading-nav {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .editorial .reading-layout:has(:global(.session-artwork-row)) .reading-column {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .editorial .reading-layout:has(:global(.session-artwork-row)) .reading-heading {
+      min-height: 7rem;
+    }
+    .editorial .session-prose :global(.symbolon-artwork) {
+      grid-area: 1 / 2;
+      width: 100%;
+      max-width: 20rem;
+      margin: 0;
+    }
+    .editorial .session-prose :global(.symbolon-artwork img) {
+      margin: 0 !important;
+    }
   }
   .event-docket dl {
     margin-top: 1.25rem;

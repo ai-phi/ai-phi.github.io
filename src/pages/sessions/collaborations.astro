@@ -1,0 +1,16 @@
+---
+import Layout from "@layouts/Layout.astro";
+import Main from "@layouts/Main.astro";
+import Header from "@components/Header.astro";
+import Footer from "@components/Footer.astro";
+import SessionsNav from "@components/sessions/SessionsNav.astro";
+import CollaborationListing from "@components/sessions/CollaborationListing.astro";
+---
+<Layout title="Collaborations | ai-phi">
+  <Header activeNav="sessions" />
+  <Main pageTitle="Collaborations" pageDesc="Sessions co-organised by ai-phi and its partners.">
+    <SessionsNav active="collaborations" />
+    <CollaborationListing />
+  </Main>
+  <Footer />
+</Layout>

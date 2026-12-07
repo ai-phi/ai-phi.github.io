@@ -1,0 +1,9 @@
+---
+import { symbolon } from "../../data/symbolon";
+const { episode } = symbolon;
+---
+<article class="py-3">
+  <p class="text-sm opacity-80">Symbolon with Raphaël Liogier · Episode 1</p>
+  <h4 class="my-1 text-xl"><a class="underline underline-offset-4" href={episode.post}>{episode.title} — {episode.subtitle}</a></h4>
+  <p class="text-sm"><time datetime={episode.startsAt}>{episode.displayDate}</time> · Online</p>
+</article>

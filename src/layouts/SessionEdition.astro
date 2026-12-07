@@ -1,4 +1,5 @@
 ---
+import CollaborationListing from "@components/sessions/CollaborationListing.astro";
 import Layout from "@layouts/Layout.astro";
 import Header from "@components/Header.astro";
 import Footer from "@components/Footer.astro";
@@ -76,7 +77,7 @@ const description =
             </span>
             <span class="edition-years">{item.years}</span>
             <span class="edition-count">
-              {sessionCount(item.sessions.length)}
+              {sessionCount(item.sessions.length + (item.startYear === 2026 ? 1 : 0))}
               {index === 0 && <span class="current-label">Latest edition</span>}
             </span>
           </a>
@@ -89,9 +90,10 @@ const description =
       <h2>{edition.label} <span>({edition.years})</span></h2>
       <p class="edition-introduction">{edition.introduction}</p>
       <p class="edition-summary">
-        {sessionCount(edition.sessions.length)}
+        {sessionCount(edition.sessions.length + (edition.startYear === 2026 ? 1 : 0))}
         <span aria-hidden="true">·</span>
         {edition.groups.map(group => group.title).join(" · ")}
+        {edition.startYear === 2026 && <> · <a href="#collaborations">Collaborations</a></>}
       </p>
     </header>
 
@@ -103,7 +105,7 @@ const description =
             <select data-cycle-filter>
               <option value="all">All cycles</option>
               {cycles.map(group => <option value={group.id}>{group.title}</option>)}
-              {edition.groups.some(group => group.type !== "cycle") && <option value="independent">Outside a cycle</option>}
+              {(edition.startYear === 2026 || edition.groups.some(group => group.type !== "cycle")) && <option value="independent">Outside a cycle</option>}
             </select>
           </label>
           <label>
@@ -111,6 +113,7 @@ const description =
             <select data-format-filter>
               <option value="all">All formats</option>
               {formats.map(([key, label]) => <option value={key}>{label}</option>)}
+              {edition.startYear === 2026 && <option value="collaboration">Collaborations</option>}
             </select>
           </label>
           <button type="button" data-reset-filters hidden>Clear filters</button>
@@ -162,6 +165,10 @@ const description =
           </section>
         ))
       }
+      {edition.startYear === 2026 && <section id="collaborations" class="archive-group" data-cycle="independent" aria-labelledby="collaborations-heading">
+        <div class="group-heading"><h3 id="collaborations-heading">Collaborations</h3><span class="group-count">1 session</span></div>
+        <ol class="session-list"><li data-session-formats="collaboration"><CollaborationListing /></li></ol>
+      </section>}
     </div>
 
     <aside class="cross-edition" aria-labelledby="cross-edition-heading">

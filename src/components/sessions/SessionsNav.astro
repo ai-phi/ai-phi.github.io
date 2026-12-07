@@ -1,6 +1,6 @@
 ---
 interface Props {
-  active?: "all" | "seminar" | "causerie" | "critical-perspectives" | "other";
+  active?: "all" | "seminar" | "causerie" | "critical-perspectives" | "other" | "collaborations";
 }
 
 const { active } = Astro.props as Props;
@@ -10,6 +10,7 @@ const navItems = [
   { label: "Seminar series", href: "/sessions/seminar-series", key: "seminar" },
   { label: "Causeries", href: "/sessions/causerie", key: "causerie" },
   { label: "Critical Perspectives", href: "/sessions/critical-perspectives", key: "critical-perspectives" },
+  { label: "Collaborations", href: "/sessions/collaborations/", key: "collaborations" },
   { label: "Other sessions", href: "/sessions/other", key: "other" },
 ];
 ---

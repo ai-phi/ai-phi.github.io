@@ -1,5 +1,6 @@
 ---
 import { type CollectionEntry, getCollection } from "astro:content";
+import { symbolon } from "../../../data/symbolon";
 import Posts from "@layouts/Posts.astro";
 import PostDetails from "@layouts/PostDetails.astro";
 import SessionDetails from "@layouts/SessionDetails.astro";
@@ -27,7 +28,7 @@ export async function getStaticPaths() {
     props: { post },
   }));
 
-  const pagePaths = getPageNumbers(posts.length).map(pageNum => ({
+  const pagePaths = getPageNumbers(posts.filter(({ data }) => !data.hideFromPosts).length).map(pageNum => ({
     params: { slug: String(pageNum) },
   }));
 
@@ -37,7 +38,7 @@ export async function getStaticPaths() {
 const { slug } = Astro.params;
 const { post } = Astro.props;
 
-const posts = await getCollection("posts");
+const posts = await getCollection("posts", ({ data }) => !data.hideFromPosts);
 
 const sortedPosts = getSortedPosts(posts);
 
@@ -49,7 +50,7 @@ const pagination = getPagination({
 
 {
   post ? (
-    post.collection === "sessions" ? (
+    post.collection === "sessions" || `/posts/${post.slug}/` === symbolon.episode.post ? (
       <SessionDetails post={post} />
     ) : (
       <PostDetails post={post} />

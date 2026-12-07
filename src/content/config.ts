@@ -30,6 +30,7 @@ const posts = defineCollection({
     Frontmatter.extend({
       description: z.string(),
       longDescription: z.string().optional(),
+      hideFromPosts: z.boolean().optional(),
       ogImage: image()
         .refine(
           (img: ImageMetadata) => img.width >= 1200 && img.height >= 630,

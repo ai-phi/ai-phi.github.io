@@ -14,6 +14,7 @@ import getSortedPosts, { getSortedByDateDesc } from "@utils/getSortedPosts";
 import getKeywordMap from "@utils/getKeywordMap";
 import getSessionIdentity from "@utils/getSessionIdentity";
 import getSessionRecording from "@utils/getSessionRecording";
+import { symbolon } from "../data/symbolon";
 import { SITE, SOCIALS } from "@config";
 import { resolveSessionOgImage } from "@utils/resolveSessionOgImage";
 
@@ -23,7 +24,6 @@ const posts = await getCollection("posts");
 const sessions = await getCollection("sessions");
 
 // Homepage editorial choices; the recording's facts stay in its session entry.
-const SHOW_FEATURED_POSTS = false;
 const HOMEPAGE_VIDEO_SLUG = "session-32-segerie-losing-control";
 const homepageVideo = sessions.find(
   session =>
@@ -32,7 +32,6 @@ const homepageVideo = sessions.find(
     !!getSessionRecording(session.data)
 );
 
-const sortedPosts = getSortedPosts(posts);
 const sortedSessions = getSortedPosts(sessions);
 const normalizeOgImage = (ogImage?: string | { src: string }) => {
   if (!ogImage) return undefined;
@@ -44,30 +43,7 @@ const normalizeOgImage = (ogImage?: string | { src: string }) => {
 };
 const getCardOgImage = (ogImage?: string | { src: string }) =>
   normalizeOgImage(ogImage) ?? DEFAULT_OG_IMAGE;
-type HighlightableEntry = {
-  data: {
-    highlight?: boolean;
-  };
-};
-const getHighlightedOddCardIndex = <T extends HighlightableEntry>(
-  entries: T[]
-) => {
-  if (entries.length % 2 !== 1) return -1;
-
-  // Omitted highlight defaults to true; explicit true wins over implicit defaults.
-  const explicitHighlightIndex = entries.findIndex(
-    ({ data }) => data.highlight === true
-  );
-  if (explicitHighlightIndex >= 0) return explicitHighlightIndex;
-
-  return entries.findIndex(({ data }) => data.highlight !== false);
-};
-const featuredNonSessionPosts = sortedPosts
-  .filter(({ data }) => data.featured)
-  .slice(0, 2);
-const featuredNonSessionHighlightIndex = getHighlightedOddCardIndex(
-  featuredNonSessionPosts
-);
+const [featuredPost] = getSortedByDateDesc(posts.filter(post => post.data.featured));
 const featuredSessionPostsRaw = getSortedByDateDesc(
   sortedSessions.filter(post => post.data.featured)
 );
@@ -80,9 +56,6 @@ const featuredSessionPosts = await Promise.all(
     return { ...post, resolvedOg };
   })
 );
-const featuredSessionHighlightIndex =
-  getHighlightedOddCardIndex(featuredSessionPosts);
-
 const socialCount = SOCIALS.filter(social => social.active).length;
 
 // Get dynamic keywords from blog posts
@@ -245,46 +218,28 @@ const keywordMap = getKeywordMap([...posts, ...sessions]);
 
 
         <SubscriptionJourneyBlock placement="home" />
-        {SHOW_FEATURED_POSTS && <>
-        <section class="mt-10" aria-labelledby="featured-posts-heading">
+        {featuredPost && <>
+        <section class="home-post-feature mt-10" aria-labelledby="featured-posts-heading">
           <div class="space-y-4">
             <h2
               id="featured-posts-heading"
               class="text-3xl font-semibold uppercase tracking-tight text-skin-base"
             >
-              Featured Posts
+              Featured Post
             </h2>
-            {
-              featuredNonSessionPosts.length > 0 ? (
-                <div class="grid gap-6 items-stretch md:grid-cols-2">
-                  {featuredNonSessionPosts.map(({ data, slug }, index) => {
-                    const expanded = index === featuredNonSessionHighlightIndex;
-
-                    return (
-                      <div class:list={[expanded && "md:col-span-2"]}>
-                        <PostVerticalCard
-                          title={data.title}
-                          date={data.pubDatetime}
-                          author={data.author}
-                          description={data.description}
-                          ogImage={getCardOgImage(data.ogImage)}
-                          href={`/posts/${slug}`}
-                          expanded={expanded}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p class="text-base text-skin-base opacity-80">
-                  Stay tuned for selected highlights from the community.
-                </p>
-              )
-            }
+            <PostVerticalCard
+              title={featuredPost.data.title}
+              date={featuredPost.data.pubDatetime}
+              author={featuredPost.data.author}
+              description={featuredPost.data.description}
+              ogImage={getCardOgImage(featuredPost.data.ogImage)}
+              href={`/posts/${featuredPost.slug}/`}
+              expanded
+            />
           </div>
         </section>
 
-        <section id="all-posts" class="hero-section">
+        <section id="all-posts" class="hero-section browse-section">
           <div class="all-posts-btn-wrapper">
             <LinkButton href="/posts" className="all-posts-button">
               Browse all posts
@@ -299,87 +254,48 @@ const keywordMap = getKeywordMap([...posts, ...sessions]);
 
         </>}
 
-        {homepageVideo && <RecordingAnnouncement session={homepageVideo} />}
-
         <section class="mt-12" aria-labelledby="sessions-announcement-heading">
           <div class="space-y-4">
             <h2
               id="sessions-announcement-heading"
               class="text-3xl font-semibold uppercase tracking-tight text-skin-base"
             >
-              Session announcements
+              Sessions Announcement
             </h2>
-            {
-              featuredSessionPosts.length > 0 ? (
-                <div class="grid gap-6 items-stretch md:grid-cols-2">
-                  {featuredSessionPosts.map(
-                    (post, index) => {
-                      const { data, slug, resolvedOg } = post;
-                      const expanded = index === featuredSessionHighlightIndex;
-
-                      return (
-                        <div class:list={[expanded && "md:col-span-2"]} data-featured-announcement={expanded ? "true" : undefined}>
-                          {expanded ? (
-                            <>
-                              <div class="md:hidden">
-                                <PostVerticalCard
-                                  title={data.titleShort ?? data.title}
-                                  sessionIdentity={getSessionIdentity(post)}
-                                  linkLabel={announcementLinkLabel}
-                                  sessionLogistics={getRefinement(Astro.url, Astro.locals) === "custom"}
-                                  location={data.location}
-                                  date={data.pubDatetime}
-                                  author={data.author}
-                                  description={data.description}
-                                  ogImage={resolvedOg}
-                                  href={`/posts/${slug}`}
-                                />
-                              </div>
-                              <div class="hidden md:block">
-                                <FeaturedSessionHeroCard
-                                  title={data.titleShort ?? data.title}
-                                  sessionIdentity={getSessionIdentity(post)}
-                                  linkLabel={announcementLinkLabel}
-                                  sessionLogistics={getRefinement(Astro.url, Astro.locals) === "custom"}
-                                  location={data.location}
-                                  date={data.pubDatetime}
-                                  author={data.author}
-                                  description={data.description}
-                                  ogImage={resolvedOg}
-                                  href={`/posts/${slug}`}
-                                />
-                              </div>
-                            </>
-                          ) : (
-                            <PostVerticalCard
-                              title={data.titleShort ?? data.title}
-                              sessionIdentity={getSessionIdentity(post)}
-                                  linkLabel={announcementLinkLabel}
-                                  sessionLogistics={getRefinement(Astro.url, Astro.locals) === "custom"}
-                                  location={data.location}
-                              date={data.pubDatetime}
-                              author={data.author}
-                              description={data.description}
-                              ogImage={resolvedOg}
-                              href={`/posts/${slug}`}
-                            />
-                          )}
-                        </div>
-                      );
-                    }
-                  )}
-                </div>
-              ) : (
-                <p class="text-base text-skin-base opacity-80">
-                  No sessions announcements at the moment — check back soon.
-                </p>
-              )
-            }
+            <div class="grid gap-6 items-stretch md:grid-cols-2">
+              <div class="md:col-span-2" data-featured-announcement="true">
+                <FeaturedSessionHeroCard
+                  eyebrow="Collaboration · Symbolon series · Episode 1"
+                  title={symbolon.episode.title}
+                  description="As AI systems take on tasks that once seemed to define us, the question of what makes us human takes a new form. This opening episode starts from that question. AI is often discussed in terms of threat or performance; could its arrival also be an opportunity to better understand what we are?"
+                  date={symbolon.episode.startsAt}
+                  sessionLogistics
+                  location="Online"
+                  bannerBackground={symbolon.episode.posterBackground}
+                  ogImage={symbolon.episode.poster}
+                  href={symbolon.episode.post}
+                />
+              </div>
+              {featuredSessionPosts.map(post => (
+                <PostVerticalCard
+                  title={post.data.titleShort ?? post.data.title}
+                  sessionIdentity={getSessionIdentity(post)}
+                  linkLabel={announcementLinkLabel}
+                  sessionLogistics={getRefinement(Astro.url, Astro.locals) === "custom"}
+                  location={post.data.location}
+                  date={post.data.pubDatetime}
+                  author={post.data.author}
+                  description={post.data.description}
+                  ogImage={post.resolvedOg}
+                  href={`/posts/${post.slug}`}
+                />
+              ))}
+            </div>
           </div>
         </section>
 
         <!-- Browse all sessions -->
-        <section id="all-posts" class="hero-section">
+        <section id="all-sessions" class="hero-section browse-section">
           <div class="all-posts-btn-wrapper">
             <LinkButton href="/sessions" className="all-posts-button">
               Browse all sessions
@@ -392,11 +308,48 @@ const keywordMap = getKeywordMap([...posts, ...sessions]);
           </div>
         </section>
 
+        {homepageVideo && <RecordingAnnouncement session={homepageVideo} />}
+
       </div>
 
     </section>
 
     <style>
+      .home-post-feature :global(article) {
+        align-items: center;
+        gap: clamp(1rem, 3vw, 2rem);
+      }
+      .home-post-feature :global(article > div:first-child) {
+        width: min(100%, 12rem);
+        height: auto;
+      }
+      .home-post-feature :global(article img) {
+        width: auto;
+        max-width: 100%;
+        height: auto;
+        max-height: 15rem;
+        min-height: 0;
+        aspect-ratio: auto;
+        margin-inline: auto;
+      }
+      .home-post-feature :global(article > div:last-child) {
+        height: auto;
+        min-width: 0;
+      }
+      .home-post-feature :global(article p.grow) {
+        text-align: start;
+      }
+      @media (min-width: 768px) {
+        .home-post-feature :global(article) {
+          grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 767px) {
+        .home-post-feature :global(article img) {
+          max-height: 9rem;
+        }
+      }
+
       /* ===== Hero Section ===== */
       .hero-section {
         @apply pb-8 pt-8; /* Add padding on mobile */
@@ -1384,7 +1337,7 @@ const keywordMap = getKeywordMap([...posts, ...sessions]);
         }
       }
 
-      #all-posts {
+      .browse-section {
         padding-bottom: 2rem; /* Better padding on mobile */
         margin-top: 2rem; /* Positive margin on mobile */
 

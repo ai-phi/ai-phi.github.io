@@ -14,7 +14,7 @@ speakers:
 baseIllustration: /images/base/sessions/session-41-levin-beyond-anthropocentrism.jpg
 ogImage: /images/og/sessions/session-41-levin-beyond-anthropocentrism.png
 draft: false
-featured: true
+featured: false
 highlight: true
 tags:
   - Intelligence
